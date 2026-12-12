@@ -1,0 +1,152 @@
+CIVI-DIAG | Atelier de diagnostic routier
+========================================
+Application de troisième année de génie civil (ENSPY). Le réseau, les voies,
+les campagnes et toutes les observations sont fictifs. Les six noms de quartiers
+de Yaoundé servent de repères. Aucun relevé de terrain n’est utilisé.
+
+Démarrage sous Windows et VS Code
+--------------------------------
+Extraire le ZIP dans CIVI-DIAG. Dans VS Code, choisir Fichier > Ouvrir le dossier,
+puis Terminal > Nouveau terminal. Utiliser Python 3.12 64 bits.
+Créer l’environnement à côté du projet pour garder le dossier de livraison propre :
+
+    py -3.12 -m venv ..\.venv-cividiag
+    ..\.venv-cividiag\Scripts\Activate.ps1
+    python -m pip install -r requirement.text
+    python -m streamlit run app.py
+
+Si PowerShell refuse l’activation, utiliser directement l’interpréteur :
+    ..\.venv-cividiag\Scripts\python.exe -m pip install -r requirement.text
+    ..\.venv-cividiag\Scripts\python.exe -m streamlit run app.py
+
+Ouvrir l’adresse locale affichée dans le terminal. Ctrl+C arrête le serveur.
+Si le port est occupé, ajouter --server.port 8502. Si « module introuvable »
+s’affiche, sélectionner dans VS Code l’interpréteur de l’environnement utilisé
+pour l’installation. Le thème se règle dans le menu des paramètres de Streamlit.
+
+Parcours de démonstration
+-------------------------
+1. Le tableau de bord ouvre l’exemple (graine 42). Les 50 tronçons se répartissent
+   entre 20 bitumineux, 15 bétonnés et 15 terre/grave. Trois passages sur le même
+   réseau produisent 150 observations. Les filtres s’appliquent avant la sélection
+   de la dernière observation par tronçon pour le diagnostic du tableau de bord.
+2. Dans Collecte, régler les effectifs, quartiers, dates, seuils et graine.
+   La génération remplace uniquement l’espace Démonstration. Dans Saisie manuelle,
+   créer un tronçon, puis choisir sa campagne et renseigner ses mesures fictives.
+3. Dans Base de données, filtrer les fiches. Les observations manuelles peuvent
+   être corrigées et supprimées. Une seule fiche existe par tronçon et campagne.
+4. Dans Calculs et indices, consulter les notes et contributions d’une observation.
+   Tester une réduction de gravité. Le scénario ne change aucune observation.
+5. Dans Analyses statistiques, travailler sur une campagne. Comparer les quartiers
+   et revêtements, explorer une corrélation ou une régression, ou tester l’égalité
+   des distributions avec Kruskal-Wallis. Les petits effectifs limitent l’analyse.
+6. Dans Suivi temporel, choisir un tronçon, quartier ou revêtement. Les différences
+   par tronçon reposent sur deux campagnes consécutives renseignées.
+7. Dans Rapports et exportations, exporter ou restaurer l’espace actif.
+8. Dans Comprendre et tester, déplacer les cinq curseurs et vérifier l’IPD.
+
+Données et calculs
+------------------
+La table des tronçons conserve l’identifiant TR-xxx, le quartier, le nom fictif de
+voie, les dimensions, la chaussée et la date de création. La table des observations
+référence un tronçon et une campagne datée, avec mesures, statuts et commentaire.
+Par convention, chaque campagne dure une journée. Un espace contient au plus 50
+tronçons et 3 campagnes. Les espaces de démonstration et de saisie sont indépendants.
+
+La surface S = longueur × largeur. Pour 250 m × 7 m, S = 1 750 m².
+35 m² affectés représentent 2 % de S ; 70 m de fissures représentent 4 m/100 m² ;
+7 nids représentent 0,4 nid/100 m². Les surfaces des familles peuvent se recouvrir.
+
+Chaque famille applicable reçoit une note de 0 à 3, calculée sur sa mesure
+principale. Les nombres de nids et de dalles complètent les surfaces ou longueurs.
+L’état du drainage est déduit du pourcentage d’obstruction. Les deux seuils
+visibles dans l’application sont des limites supérieures incluses. Une mesure
+évaluée à zéro est une absence. « Non évalué » ou « Manquant » suspend le calcul.
+Les familles étrangères au revêtement sont non applicables et hors du calcul.
+
+IPD = somme(poids en % × note) / 3.
+Bitume : nids 30, fissurations 25, orniérage 20, désagrégation 15, drainage 10.
+Béton : fissuration des dalles 30, joints 25, désaffleurement 20, écaillage 15,
+drainage 10. Terre/grave : nids 25, tôles 25, orniérage 20, érosion 20, drainage 10.
+Les notes (3,2,2,1,3) donnent 75 pour le bitume. À partir de 0, 20, 40, 60 et
+80 points, les classes sont bon, acceptable, moyen, mauvais et très mauvais.
+Ces conventions pédagogiques ne certifient aucune route. La comparaison entre
+revêtements doit tenir compte des familles, des poids et de la composition
+des groupes. Les tests sur les données simulées n’autorisent aucune inférence
+sur l’état réel des quartiers.
+
+Sauvegardes et rapports
+-----------------------
+Le travail courant vit dans la session Streamlit. Avant de fermer ou rafraîchir
+le navigateur, télécharger le JSON. Pour restaurer, choisir l’espace de même
+origine, importer le JSON puis valider. Les identifiants, dates et seuils sont
+conservés. Une restauration remplace l’espace actif après contrôle de l’ensemble.
+Pour activer le stockage local dans un dossier personnel distinct, avant le lancement :
+    $env:CIVIDIAG_DATA_DIR = "$env:LOCALAPPDATA\CIVI-DIAG"
+Utiliser ensuite les deux boutons de sauvegarde et restauration locales. Ce mode
+est prévu pour un poste individuel. Sur Community Cloud, télécharger le JSON :
+la session et le disque local ne garantissent pas la conservation des données.
+
+Les CSV utilisent UTF-8 avec BOM et le point-virgule. Le classeur Excel regroupe
+les tronçons, les observations, les indicateurs et les statistiques par campagne.
+La colonne « mesures » des observations contient un objet JSON pour conserver
+statuts, unités implicites de la famille et mesures secondaires. Pour réimporter,
+conserver les colonnes Origine et Nature. Importer d’abord les tronçons puis les
+observations, ou le classeur entier. Les dates et les seuils actifs doivent
+correspondre au jeu importé ; utiliser le JSON pour transférer toute l’étude.
+Le PDF contient la synthèse, le graphique temporel et le classement à la dernière
+campagne observée. Un jeu vide produit un rapport sans classement.
+
+Bibliothèques
+-------------
+Streamlit gère les formulaires et la session, Pandas les tables, NumPy la
+simulation et SciPy les statistiques. Plotly produit les graphiques interactifs,
+Matplotlib le graphique du PDF, Openpyxl le classeur et ReportLab le rapport.
+
+GitHub et Streamlit Community Cloud
+-----------------------------------
+Travailler dans une COPIE de déploiement. Y copier les trois fichiers, puis :
+    Copy-Item requirement.text requirements.txt
+Le dépôt de déploiement utilise requirements.txt pour installer les bibliothèques.
+Créer sur GitHub un dépôt vide. Dans la copie de déploiement, exécuter :
+    git init -b main
+    git add app.py README requirement.text requirements.txt
+    git branch --show-current
+    git remote add origin ADRESSE_DU_DEPOT
+    git remote -v
+    git commit -m "Première version de CIVI-DIAG"
+    git push -u origin main
+Remplacer ADRESSE_DU_DEPOT par l’adresse du dépôt créé. Dans Streamlit Community
+Cloud, se connecter avec GitHub, créer une application, sélectionner le dépôt,
+la branche main et app.py à la racine. Choisir Python 3.12, lancer le déploiement.
+En cas d’échec, consulter les journaux de l’application, contrôler la branche,
+le chemin du script, le fichier requirements.txt et la version Python.
+Pour mettre à jour la copie de déploiement :
+    git status
+    git add .
+    git commit -m "Description de la modification"
+    git push
+
+
+Vérifications de livraison
+-------------------------
+Exécution sous Windows avec Python 3.12.16. Le réseau généré a passé les contrôles
+de volume, d’unicité, de répartition et de reproductibilité. Les trois calculs
+d’IPD et les densités ont été comparés à des valeurs attendues. La validation
+refuse une surface excessive et un IPD reste incomplet en l’absence de notes.
+Un problème de type numérique dans la validation des valeurs générées a été corrigé.
+
+Les huit rubriques ont été exécutées avec Streamlit AppTest, ainsi que les vues
+statistiques, un filtre par quartier, le test de Kruskal-Wallis et le parcours
+de création, modification et suppression d’une observation manuelle. La séparation
+des espaces a été vérifiée après ces opérations. Les tables CSV et Excel ont été
+relues et réimportées en mémoire, le JSON restauré à l’identique. Le PDF standard
+de quatre pages a été rendu et inspecté ; un PDF de campagne incomplète a aussi
+été généré. Le serveur HTTP local a démarré et le tableau de bord a été affiché
+dans Edge à 1 366 × 900 et 390 × 844 pixels.
+
+Limites des essais : les imports ont été contrôlés au niveau des fonctions.
+Les dialogues de téléchargement et d’envoi de fichiers, le stockage local
+optionnel, le thème sombre, un téléphone physique et le déploiement Cloud
+n’ont pas fait l’objet d’un essai de bout en bout.
+
